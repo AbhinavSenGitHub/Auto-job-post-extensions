@@ -1,0 +1,15 @@
+{
+  "name": "job-poster-automator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automates posting jobs to supported job portals (LinkedIn, Naukri) with a portal-agnostic fallback.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/content/index.js --bundle --format=iife --target=chrome110 --outfile=dist/content.js",
+    "build:dev": "npm run build -- --sourcemap",
+    "watch": "npm run build -- --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

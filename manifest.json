@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Job Poster Automator",
+  "version": "1.0.0",
+  "description": "Automates posting jobs to a generic job portal.",
+  "permissions": [
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://www.linkedin.com/*",
+    "https://*.naukri.com/*"
+  ],
+  "action": {
+    "default_popup": "src/popup/popup.html"
+  },
+  "background": {
+    "service_worker": "src/background/background.js"
+  }
+}

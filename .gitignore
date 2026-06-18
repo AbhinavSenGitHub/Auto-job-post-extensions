@@ -1,0 +1,4 @@
+node_modules/
+*.log
+# Build output
+dist/
