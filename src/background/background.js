@@ -41,10 +41,32 @@ function startJobPostingFlow() {
 function openAndInject(url) {
   chrome.tabs.create({ url }, (tab) => {
     const tabId = tab.id;
+    let settleTimer = null;
+
+    // LinkedIn fires several `complete` events as it redirects through its
+    // auth / landing pages before the job-posting form finishes loading.
+    // Injecting on an early `complete` gets the content script wiped by the
+    // next full navigation, so the form never fills (it only worked on the 2nd
+    // click because by then the tab was already settled). Wait for the tab to
+    // stay `complete` with no new load before injecting.
     const listener = (updatedTabId, changeInfo) => {
-      if (updatedTabId === tabId && changeInfo.status === 'complete') {
-        chrome.tabs.onUpdated.removeListener(listener);
-        injectContentScripts(tabId);
+      if (updatedTabId !== tabId) return;
+
+      if (changeInfo.status === 'loading') {
+        // A new navigation started — cancel any pending injection.
+        if (settleTimer) {
+          clearTimeout(settleTimer);
+          settleTimer = null;
+        }
+        return;
+      }
+
+      if (changeInfo.status === 'complete') {
+        if (settleTimer) clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+          chrome.tabs.onUpdated.removeListener(listener);
+          injectContentScripts(tabId);
+        }, 1500);
       }
     };
     chrome.tabs.onUpdated.addListener(listener);
