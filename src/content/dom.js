@@ -171,3 +171,43 @@ export function findButtonByText(text) {
   // 3) substring fallback
   return clickables.find((b) => b.textContent.trim().toLowerCase().includes(target));
 }
+
+/**
+ * Find a VISIBLE, ENABLED clickable element by its visible text — broader than
+ * findButtonByText: also matches the div/span/label/anchor "pills" portals use
+ * for toggle chips (e.g. Naukri's "In office / Hybrid / Remote" work mode) and
+ * the options in custom (non-native) dropdown popups.
+ *
+ * To avoid matching a large wrapper that merely CONTAINS the text, only an
+ * element whose own trimmed text is close to `text` in length is accepted.
+ * @param {string} text
+ * @param {ParentNode} [root=document]
+ * @returns {HTMLElement|undefined}
+ */
+export function findClickableByText(text, root = document) {
+  const target = text.toLowerCase();
+  const clickables = Array.from(
+    root.querySelectorAll(
+      'button, [role="button"], [role="option"], [role="radio"], label, a, li, span, div',
+    ),
+  ).filter(isVisible);
+
+  const tight = (el) => el.textContent.trim().length <= text.length + 8;
+
+  // 1) exact, tightly-bounded text match
+  const exact = clickables.find(
+    (el) => el.textContent.trim().toLowerCase() === target && tight(el),
+  );
+  if (exact) return exact;
+
+  // 2) exact aria-label match
+  const aria = clickables.find(
+    (el) => (el.getAttribute('aria-label') || '').trim().toLowerCase() === target,
+  );
+  if (aria) return aria;
+
+  // 3) substring, still tightly bounded so we don't grab a section wrapper
+  return clickables.find(
+    (el) => el.textContent.trim().toLowerCase().includes(target) && tight(el),
+  );
+}

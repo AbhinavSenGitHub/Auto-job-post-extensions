@@ -38,6 +38,11 @@ button {
   width: 100%;
 }
 
+/* Space between stacked buttons. */
+button + button {
+  margin-top: 10px;
+}
+
 button:hover {
   background-color: #004182;
 }

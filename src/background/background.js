@@ -1,38 +1,51 @@
 // ==================== SUPPORTED PORTALS ====================
-// Hostnames the automation knows how to drive. If the user is already on one
-// of these, we inject into that tab. Otherwise we open the default portal.
-const SUPPORTED_HOSTS = ['linkedin.com', 'naukri.com'];
+// Each portal the automation knows how to drive: the hostname to match against
+// the active tab, and the URL to open when the user isn't already on it.
+const PORTALS = {
+  linkedin: {
+    host: 'linkedin.com',
+    url: 'https://www.linkedin.com/job-posting/v2/?trk=flagship_tracker',
+  },
+  naukri: {
+    host: 'naukri.com',
+    url: 'https://hiring.naukri.com/hiring/job/c',
+  },
+};
 
-// Default portal opened when the user is NOT already on a supported page.
-const DEFAULT_URL = 'https://www.linkedin.com/job-posting/v2/?trk=flagship_tracker';
+// Portal used when the popup doesn't specify one (back-compat).
+const DEFAULT_PLATFORM = 'linkedin';
 
 // Listen for messages from the popup
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'START_JOB_POSTING') {
-    startJobPostingFlow();
+    startJobPostingFlow(request.platform);
     sendResponse({ success: true });
   }
   return true;
 });
 
 /**
- * If the active tab is already on a supported portal, run there. Otherwise
- * open the default portal and run once it finishes loading.
+ * Run the automation for the chosen portal. If the active tab is already on
+ * that portal, inject there; otherwise open the portal's URL and inject once
+ * it finishes loading.
+ * @param {string} [platform] 'linkedin' | 'naukri'
  */
-function startJobPostingFlow() {
+function startJobPostingFlow(platform) {
+  const portal = PORTALS[platform] || PORTALS[DEFAULT_PLATFORM];
+
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const activeTab = tabs[0];
-    const onSupportedPage = activeTab &&
+    const onPortalPage = activeTab &&
       activeTab.url &&
-      SUPPORTED_HOSTS.some(host => activeTab.url.includes(host));
+      activeTab.url.includes(portal.host);
 
-    if (onSupportedPage) {
-      // User navigated to a job portal themselves (e.g. naukri.com) — use it.
+    if (onPortalPage) {
+      // User is already on the chosen portal — use this tab.
       console.log('Injecting into current portal tab:', activeTab.url);
       injectContentScripts(activeTab.id);
     } else {
-      // Open the default portal in a new tab and wait for it to load.
-      openAndInject(DEFAULT_URL);
+      // Open the chosen portal in a new tab and wait for it to load.
+      openAndInject(portal.url);
     }
   });
 }

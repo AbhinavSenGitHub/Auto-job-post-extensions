@@ -77,6 +77,16 @@ export async function runAutomation(jobData, { config = getActiveConfig(), onPos
 
       // 4) Find and click the best forward/terminal button.
       const nav = findNavButton(config);
+
+      // manualTerminal portals (e.g. Naukri): everything is filled and we've
+      // reached the final publish button — stop WITHOUT clicking it so the user
+      // reviews and clicks "Preview and Post Job" themselves.
+      if (nav && nav.terminal && config.manualTerminal) {
+        showStatus(`All fields filled. Click "${nav.text}" yourself to publish.`);
+        log(`Reached manual terminal "${nav.text}" — stopping without clicking.`);
+        return;
+      }
+
       if (nav) {
         showStatus(`Step ${step + 1}: Clicking "${nav.text}"...`);
         log(`Clicking "${nav.text}" (terminal=${nav.terminal})`);
